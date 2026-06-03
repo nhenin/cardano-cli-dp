@@ -1,0 +1,523 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd"><html xmlns="http://www.w3.org/1999/xhtml"><head><link rel="stylesheet" type="text/css" href="style.css" /><script type="text/javascript" src="highlight.js"></script></head><body><pre><span class="hs-pragma">{-# LANGUAGE FlexibleContexts #-}</span><span>
+</span><span id="line-2"></span><span class="hs-pragma">{-# LANGUAGE GADTs #-}</span><span>
+</span><span id="line-3"></span><span class="hs-pragma">{-# LANGUAGE LambdaCase #-}</span><span>
+</span><span id="line-4"></span><span class="hs-pragma">{-# LANGUAGE RankNTypes #-}</span><span>
+</span><span id="line-5"></span><span>
+</span><span id="line-6"></span><span class="hs-keyword">module</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html"><span class="hs-identifier">Cardano.CLI.Compatible.Transaction.TxOut</span></a></span><span>
+</span><span id="line-7"></span><span>  </span><span class="hs-special">(</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#mkTxOut"><span class="hs-identifier">mkTxOut</span></a></span><span>
+</span><span id="line-8"></span><span>  </span><span class="hs-special">,</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxOutInAnyEra"><span class="hs-identifier">toTxOutInAnyEra</span></a></span><span>
+</span><span id="line-9"></span><span>  </span><span class="hs-special">)</span><span>
+</span><span id="line-10"></span><span class="hs-keyword">where</span><span>
+</span><span id="line-11"></span><span>
+</span><span id="line-12"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.html"><span class="hs-identifier">Cardano.Api</span></a></span><span>
+</span><span id="line-13"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Experimental.Tx.html"><span class="hs-identifier">Cardano.Api.Experimental.Tx</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Exp</span></span><span>
+</span><span id="line-14"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Ledger.html"><span class="hs-identifier">Cardano.Api.Ledger</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span>
+</span><span id="line-15"></span><span>
+</span><span id="line-16"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html"><span class="hs-identifier">Cardano.CLI.Compatible.Exception</span></a></span><span>
+</span><span id="line-17"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.EraBased.Script.Read.Common.html"><span class="hs-identifier">Cardano.CLI.EraBased.Script.Read.Common</span></a></span><span>
+</span><span id="line-18"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Orphan.html"><span class="hs-identifier">Cardano.CLI.Orphan</span></a></span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><span id="line-19"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Read.html"><span class="hs-identifier">Cardano.CLI.Read</span></a></span><span>
+</span><span id="line-20"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html"><span class="hs-identifier">Cardano.CLI.Type.Common</span></a></span><span>
+</span><span id="line-21"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Hashes.html"><span class="hs-identifier">Cardano.Ledger.Hashes</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Hashes.html#DataHash"><span class="hs-identifier">DataHash</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-22"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Plutus.Data.html"><span class="hs-identifier">Cardano.Ledger.Plutus.Data</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">L</span></span><span>
+</span><span id="line-23"></span><span>
+</span><span id="line-24"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Strict.html"><span class="hs-identifier">Data.Map.Strict</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Internal.html#Map"><span class="hs-identifier">Map</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-25"></span><span class="hs-keyword">import</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Strict.html"><span class="hs-identifier">Data.Map.Strict</span></a></span><span> </span><span class="hs-keyword">qualified</span><span> </span><span class="hs-keyword">as</span><span> </span><span class="annot"><span class="hs-identifier">Map</span></span><span>
+</span><span id="line-26"></span><span>
+</span><span id="line-27"></span><span id="local-6989586621681995181"><span id="local-6989586621681995184"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxOutInAnyEra"><span class="hs-identifier hs-type">toTxOutInAnyEra</span></a></span><span>
+</span><span id="line-28"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyBasedEra"><span class="hs-identifier hs-type">ShelleyBasedEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995181"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-29"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutAnyEra"><span class="hs-identifier hs-type">TxOutAnyEra</span></a></span><span>
+</span><span id="line-30"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995184"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Experimental.Tx.Internal.BodyContent.New.html#TxOut"><span class="hs-identifier hs-type">Exp.TxOut</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyLedgerEra"><span class="hs-identifier hs-type">ShelleyLedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995181"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Internal.html#Map"><span class="hs-identifier hs-type">Map</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Hashes.html#DataHash"><span class="hs-identifier hs-type">DataHash</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Plutus.Data.html#Data"><span class="hs-identifier hs-type">L.Data</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyLedgerEra"><span class="hs-identifier hs-type">ShelleyLedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995181"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-31"></span><span id="toTxOutInAnyEra"><span class="annot"><span class="annottext">toTxOutInAnyEra :: forall era e.
+ShelleyBasedEra era
+-&gt; TxOutAnyEra
+-&gt; CIO
+     e
+     (TxOut (ShelleyLedgerEra era),
+      Map DataHash (Data (ShelleyLedgerEra era)))
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxOutInAnyEra"><span class="hs-identifier hs-var hs-var">toTxOutInAnyEra</span></a></span></span><span> </span><span id="local-6989586621681995427"><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995427"><span class="hs-identifier hs-var">era</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutAnyEra"><span class="hs-identifier hs-type">TxOutAnyEra</span></a></span><span> </span><span id="local-6989586621681995429"><span class="annot"><span class="annottext">AddressAny
+</span><a href="#local-6989586621681995429"><span class="hs-identifier hs-var">addr'</span></a></span></span><span> </span><span id="local-6989586621681995430"><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995430"><span class="hs-identifier hs-var">val'</span></a></span></span><span> </span><span id="local-6989586621681995431"><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621681995431"><span class="hs-identifier hs-var">mDatumHash</span></a></span></span><span> </span><span id="local-6989586621681995432"><span class="annot"><span class="annottext">ReferenceScriptAnyEra
+</span><a href="#local-6989586621681995432"><span class="hs-identifier hs-var">refScriptFp</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-32"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681995433"><span class="annot"><span class="annottext">addr :: AddressInEra era
+</span><a href="#local-6989586621681995433"><span class="hs-identifier hs-var hs-var">addr</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era -&gt; AddressAny -&gt; AddressInEra era
+forall era. ShelleyBasedEra era -&gt; AddressAny -&gt; AddressInEra era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Address.html#anyAddressInShelleyBasedEra"><span class="hs-identifier hs-var">anyAddressInShelleyBasedEra</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995427"><span class="hs-identifier hs-var">era</span></a></span><span> </span><span class="annot"><span class="annottext">AddressAny
+</span><a href="#local-6989586621681995429"><span class="hs-identifier hs-var">addr'</span></a></span><span>
+</span><span id="line-33"></span><span>  </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+-&gt; AddressInEra era
+-&gt; Value
+-&gt; TxOutDatumAnyEra
+-&gt; ReferenceScriptAnyEra
+-&gt; CIO
+     e
+     (TxOut (ShelleyLedgerEra era),
+      Map DataHash (Data (ShelleyLedgerEra era)))
+forall era e.
+ShelleyBasedEra era
+-&gt; AddressInEra era
+-&gt; Value
+-&gt; TxOutDatumAnyEra
+-&gt; ReferenceScriptAnyEra
+-&gt; CIO
+     e
+     (TxOut (ShelleyLedgerEra era),
+      Map DataHash (Data (ShelleyLedgerEra era)))
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#mkTxOut"><span class="hs-identifier hs-var">mkTxOut</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995427"><span class="hs-identifier hs-var">era</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><a href="#local-6989586621681995433"><span class="hs-identifier hs-var">addr</span></a></span><span> </span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995430"><span class="hs-identifier hs-var">val'</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621681995431"><span class="hs-identifier hs-var">mDatumHash</span></a></span><span> </span><span class="annot"><span class="annottext">ReferenceScriptAnyEra
+</span><a href="#local-6989586621681995432"><span class="hs-identifier hs-var">refScriptFp</span></a></span><span>
+</span><span id="line-34"></span><span>
+</span><span id="line-35"></span><span class="hs-comment">-- | Build an output for a transaction body. Produces the experimental</span><span>
+</span><span id="line-36"></span><span class="hs-comment">-- 'Exp.TxOut' plus any supplemental datum bodies that the caller-supplied</span><span>
+</span><span id="line-37"></span><span class="hs-comment">-- datum carries. The legacy 'TxOut CtxTx era' bundled supplemental datums</span><span>
+</span><span id="line-38"></span><span class="hs-comment">-- inside outputs; 'Exp.TxOut' only carries the datum hash, so callers thread</span><span>
+</span><span id="line-39"></span><span class="hs-comment">-- the full datum bodies in separately (e.g. via 'createCompatibleTx').</span><span>
+</span><span id="line-40"></span><span class="hs-comment">--</span><span>
+</span><span id="line-41"></span><span class="hs-comment">-- The legacy 'TxOut CtxTx era' is used internally as a stepping stone to</span><span>
+</span><span id="line-42"></span><span class="hs-comment">-- reuse the api's 'toShelleyTxOutAny' field-level conversion logic; it is</span><span>
+</span><span id="line-43"></span><span class="hs-comment">-- not exposed.</span><span>
+</span><span id="line-44"></span><span id="local-6989586621681995203"><span id="local-6989586621681995204"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#mkTxOut"><span class="hs-identifier hs-type">mkTxOut</span></a></span><span>
+</span><span id="line-45"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyBasedEra"><span class="hs-identifier hs-type">ShelleyBasedEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995203"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-46"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Address.html#AddressInEra"><span class="hs-identifier hs-type">AddressInEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995203"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-47"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Value.Internal.html#Value"><span class="hs-identifier hs-type">Value</span></a></span><span>
+</span><span id="line-48"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutDatumAnyEra"><span class="hs-identifier hs-type">TxOutDatumAnyEra</span></a></span><span>
+</span><span id="line-49"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#ReferenceScriptAnyEra"><span class="hs-identifier hs-type">ReferenceScriptAnyEra</span></a></span><span>
+</span><span id="line-50"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995204"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Experimental.Tx.Internal.BodyContent.New.html#TxOut"><span class="hs-identifier hs-type">Exp.TxOut</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyLedgerEra"><span class="hs-identifier hs-type">ShelleyLedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995203"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Internal.html#Map"><span class="hs-identifier hs-type">Map</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Hashes.html#DataHash"><span class="hs-identifier hs-type">DataHash</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Plutus.Data.html#Data"><span class="hs-identifier hs-type">L.Data</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyLedgerEra"><span class="hs-identifier hs-type">ShelleyLedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995203"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-51"></span><span id="mkTxOut"><span class="annot"><span class="annottext">mkTxOut :: forall era e.
+ShelleyBasedEra era
+-&gt; AddressInEra era
+-&gt; Value
+-&gt; TxOutDatumAnyEra
+-&gt; ReferenceScriptAnyEra
+-&gt; CIO
+     e
+     (TxOut (ShelleyLedgerEra era),
+      Map DataHash (Data (ShelleyLedgerEra era)))
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#mkTxOut"><span class="hs-identifier hs-var hs-var">mkTxOut</span></a></span></span><span> </span><span id="local-6989586621681995458"><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995458"><span class="hs-identifier hs-var">sbe</span></a></span></span><span> </span><span id="local-6989586621681995459"><span class="annot"><span class="annottext">AddressInEra era
+</span><a href="#local-6989586621681995459"><span class="hs-identifier hs-var">addr</span></a></span></span><span> </span><span id="local-6989586621681995460"><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995460"><span class="hs-identifier hs-var">val'</span></a></span></span><span> </span><span id="local-6989586621681995461"><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621681995461"><span class="hs-identifier hs-var">mDatumHash</span></a></span></span><span> </span><span id="local-6989586621681995462"><span class="annot"><span class="annottext">ReferenceScriptAnyEra
+</span><a href="#local-6989586621681995462"><span class="hs-identifier hs-var">refScriptFp</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-52"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681995463"><span class="annot"><span class="annottext">era :: CardanoEra era
+</span><a href="#local-6989586621681995463"><span class="hs-identifier hs-var hs-var hs-var">era</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era -&gt; CardanoEra era
+forall era. ShelleyBasedEra era -&gt; CardanoEra era
+forall (eon :: * -&gt; *) era.
+ToCardanoEra eon =&gt;
+eon era -&gt; CardanoEra era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#toCardanoEra"><span class="hs-identifier hs-var">toCardanoEra</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995458"><span class="hs-identifier hs-var">sbe</span></a></span><span>
+</span><span id="line-53"></span><span>  </span><span id="local-6989586621681995465"><span class="annot"><a href="#local-6989586621681995465"><span class="hs-identifier hs-var">val</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era -&gt; Value -&gt; CIO e (TxOutValue era)
+forall era e.
+ShelleyBasedEra era -&gt; Value -&gt; CIO e (TxOutValue era)
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxOutValueInShelleyBasedEra"><span class="hs-identifier hs-var">toTxOutValueInShelleyBasedEra</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995458"><span class="hs-identifier hs-var">sbe</span></a></span><span> </span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995460"><span class="hs-identifier hs-var">val'</span></a></span><span>
+</span><span id="line-54"></span><span>
+</span><span id="line-55"></span><span>  </span><span id="local-6989586621681995467"><span class="annot"><a href="#local-6989586621681995467"><span class="hs-identifier hs-var">datum</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span>
+</span><span id="line-56"></span><span>    </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#inEonForEra"><span class="hs-identifier hs-type">inEonForEra</span></a></span><span>
+</span><span id="line-57"></span><span>      </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-type">pure</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatumNone"><span class="hs-identifier hs-type">TxOutDatumNone</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-58"></span><span>      </span><span class="hs-special">(</span><span class="annot"><span class="hs-operator">`toTxAlonzoDatum`</span></span><span> </span><span class="annot"><span class="hs-identifier">mDatumHash</span></span><span class="hs-special">)</span><span>
+</span><span id="line-59"></span><span>      </span><span class="annot"><a href="#local-6989586621681995463"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-60"></span><span>
+</span><span id="line-61"></span><span>  </span><span id="local-6989586621681995474"><span class="annot"><a href="#local-6989586621681995474"><span class="hs-identifier hs-var">refScript</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span>
+</span><span id="line-62"></span><span>    </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#inEonForEra"><span class="hs-identifier hs-type">inEonForEra</span></a></span><span>
+</span><span id="line-63"></span><span>      </span><span class="hs-special">(</span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-type">pure</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Plutus.Internal.Script.html#ReferenceScriptNone"><span class="hs-identifier hs-type">ReferenceScriptNone</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-64"></span><span>      </span><span class="hs-special">(</span><span class="annot"><span class="hs-operator">`getReferenceScript`</span></span><span> </span><span class="annot"><span class="hs-identifier">refScriptFp</span></span><span class="hs-special">)</span><span>
+</span><span id="line-65"></span><span>      </span><span class="annot"><a href="#local-6989586621681995463"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-66"></span><span>
+</span><span id="line-67"></span><span>  </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681995480"><span class="annot"><a href="#local-6989586621681995480"><span class="hs-identifier hs-var hs-var">legacyTxOut</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+-&gt; TxOutValue era
+-&gt; TxOutDatum CtxTx era
+-&gt; ReferenceScript era
+-&gt; TxOut CtxTx era
+forall ctx era.
+AddressInEra era
+-&gt; TxOutValue era
+-&gt; TxOutDatum ctx era
+-&gt; ReferenceScript era
+-&gt; TxOut ctx era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOut"><span class="hs-identifier hs-var">TxOut</span></a></span><span> </span><span class="annot"><span class="annottext">AddressInEra era
+</span><a href="#local-6989586621681995459"><span class="hs-identifier hs-var">addr</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutValue era
+</span><a href="#local-6989586621681995465"><span class="hs-identifier hs-var">val</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxTx era
+</span><a href="#local-6989586621681995467"><span class="hs-identifier hs-var">datum</span></a></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
+</span><a href="#local-6989586621681995474"><span class="hs-identifier hs-var">refScript</span></a></span><span>
+</span><span id="line-68"></span><span>  </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-type">pure</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-type">$</span></a></span><span>
+</span><span id="line-69"></span><span>    </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#shelleyBasedEraConstraints"><span class="hs-identifier hs-type">shelleyBasedEraConstraints</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995458"><span class="hs-identifier hs-type">sbe</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-type">$</span></a></span><span>
+</span><span id="line-70"></span><span>      </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Experimental.Tx.Internal.BodyContent.New.html#TxOut"><span class="hs-identifier hs-type">Exp.TxOut</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#toShelleyTxOutAny"><span class="hs-identifier hs-type">toShelleyTxOutAny</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995458"><span class="hs-identifier hs-type">sbe</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995480"><span class="hs-identifier hs-type">legacyTxOut</span></a></span><span class="hs-special">)</span><span class="hs-special">,</span><span> </span><span class="annot"><a href="#local-6989586621681995502"><span class="hs-identifier hs-type">supplementalsOf</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995467"><span class="hs-identifier hs-type">datum</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-71"></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-72"></span><span>  </span><span id="local-6989586621681995322"><span class="annot"><a href="#local-6989586621681995502"><span class="hs-identifier hs-type">supplementalsOf</span></a></span><span>
+</span><span id="line-73"></span><span>    </span><span class="hs-glyph">::</span><span> </span><span class="annot"><span class="hs-identifier hs-type">L.Era</span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyLedgerEra"><span class="hs-identifier hs-type">ShelleyLedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995322"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-74"></span><span>    </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatum"><span class="hs-identifier hs-type">TxOutDatum</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#CtxTx"><span class="hs-identifier hs-type">CtxTx</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995322"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-75"></span><span>    </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Internal.html#Map"><span class="hs-identifier hs-type">Map</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Hashes.html#DataHash"><span class="hs-identifier hs-type">DataHash</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Plutus.Data.html#Data"><span class="hs-identifier hs-type">L.Data</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyLedgerEra"><span class="hs-identifier hs-type">ShelleyLedgerEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995322"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span></span><span>
+</span><span id="line-76"></span><span>  </span><span id="local-6989586621681995502"><span class="annot"><span class="annottext">supplementalsOf :: forall era.
+Era (ShelleyLedgerEra era) =&gt;
+TxOutDatum CtxTx era -&gt; Map DataHash (Data (ShelleyLedgerEra era))
+</span><a href="#local-6989586621681995502"><span class="hs-identifier hs-var hs-var">supplementalsOf</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutSupplementalDatum"><span class="hs-identifier hs-type">TxOutSupplementalDatum</span></a></span><span> </span><span class="annot"><span class="annottext">AlonzoEraOnwards era
+</span><span class="hs-identifier">_</span></span><span> </span><span id="local-6989586621681995511"><span class="annot"><span class="annottext">HashableScriptData
+</span><a href="#local-6989586621681995511"><span class="hs-identifier hs-var">h</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-77"></span><span>    </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681995512"><span class="annot"><span class="annottext">ld :: Data (ShelleyLedgerEra era)
+</span><a href="#local-6989586621681995512"><span class="hs-identifier hs-var hs-var">ld</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">HashableScriptData -&gt; Data (ShelleyLedgerEra era)
+forall ledgerera.
+Era ledgerera =&gt;
+HashableScriptData -&gt; Data ledgerera
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Plutus.Internal.ScriptData.html#toAlonzoData"><span class="hs-identifier hs-var">toAlonzoData</span></a></span><span> </span><span class="annot"><span class="annottext">HashableScriptData
+</span><a href="#local-6989586621681995511"><span class="hs-identifier hs-var">h</span></a></span><span>
+</span><span id="line-78"></span><span>     </span><span class="hs-keyword">in</span><span> </span><span class="annot"><span class="annottext">DataHash
+-&gt; Data (ShelleyLedgerEra era)
+-&gt; Map DataHash (Data (ShelleyLedgerEra era))
+forall k a. k -&gt; a -&gt; Map k a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/containers-0.8-inplace/src/Data.Map.Strict.Internal.html#singleton"><span class="hs-identifier hs-var">Map.singleton</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">Data (ShelleyLedgerEra era) -&gt; DataHash
+forall era. Data era -&gt; DataHash
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-ledger-core-1.20.0.0-f4cf86e84383748b579e0420403b811256681023f9494ab791c0e3a31059e900/share/doc/html/src/Cardano.Ledger.Plutus.Data.html#hashData"><span class="hs-identifier hs-var">L.hashData</span></a></span><span> </span><span class="annot"><span class="annottext">Data (ShelleyLedgerEra era)
+</span><a href="#local-6989586621681995512"><span class="hs-identifier hs-var">ld</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">Data (ShelleyLedgerEra era)
+</span><a href="#local-6989586621681995512"><span class="hs-identifier hs-var">ld</span></a></span><span>
+</span><span id="line-79"></span><span>  </span><span class="annot"><a href="#local-6989586621681995502"><span class="hs-identifier hs-var">supplementalsOf</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxTx era
+</span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Map DataHash (Data (ShelleyLedgerEra era))
+forall a. Monoid a =&gt; a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#mempty"><span class="hs-identifier hs-var">mempty</span></a></span><span>
+</span><span id="line-80"></span><span>
+</span><span id="line-81"></span><span id="local-6989586621681995217"><span id="local-6989586621681995218"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxOutValueInShelleyBasedEra"><span class="hs-identifier hs-type">toTxOutValueInShelleyBasedEra</span></a></span><span>
+</span><span id="line-82"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.ShelleyBasedEra.html#ShelleyBasedEra"><span class="hs-identifier hs-type">ShelleyBasedEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995217"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-83"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Value.Internal.html#Value"><span class="hs-identifier hs-type">Value</span></a></span><span>
+</span><span id="line-84"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995218"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutValue"><span class="hs-identifier hs-type">TxOutValue</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995217"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-85"></span><span id="toTxOutValueInShelleyBasedEra"><span class="annot"><span class="annottext">toTxOutValueInShelleyBasedEra :: forall era e.
+ShelleyBasedEra era -&gt; Value -&gt; CIO e (TxOutValue era)
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxOutValueInShelleyBasedEra"><span class="hs-identifier hs-var hs-var">toTxOutValueInShelleyBasedEra</span></a></span></span><span> </span><span id="local-6989586621681995517"><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995517"><span class="hs-identifier hs-var">sbe</span></a></span></span><span> </span><span id="local-6989586621681995518"><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995518"><span class="hs-identifier hs-var">val</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-86"></span><span>  </span><span class="annot"><span class="annottext">(ShelleyToAllegraEraConstraints era =&gt;
+ ShelleyToAllegraEra era -&gt; RIO e (TxOutValue era))
+-&gt; (MaryEraOnwardsConstraints era =&gt;
+    MaryEraOnwards era -&gt; RIO e (TxOutValue era))
+-&gt; ShelleyBasedEra era
+-&gt; RIO e (TxOutValue era)
+forall era a.
+(ShelleyToAllegraEraConstraints era =&gt;
+ ShelleyToAllegraEra era -&gt; a)
+-&gt; (MaryEraOnwardsConstraints era =&gt; MaryEraOnwards era -&gt; a)
+-&gt; ShelleyBasedEra era
+-&gt; a
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Case.html#caseShelleyToAllegraOrMaryEraOnwards"><span class="hs-identifier hs-var">caseShelleyToAllegraOrMaryEraOnwards</span></a></span><span>
+</span><span id="line-87"></span><span>    </span><span class="hs-special">(</span><span> </span><span class="hs-glyph">\</span><span class="annot"><span class="annottext">ShelleyToAllegraEra era
+</span><span class="hs-identifier">_</span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">Value -&gt; Maybe Coin
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Value.Internal.html#valueToLovelace"><span class="hs-identifier hs-var">valueToLovelace</span></a></span><span> </span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995518"><span class="hs-identifier hs-var">val</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-88"></span><span>        </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Maybe.html#Just"><span class="hs-identifier hs-type">Just</span></a></span><span> </span><span id="local-6989586621681995542"><span class="annot"><span class="annottext">Coin
+</span><a href="#local-6989586621681995542"><span class="hs-identifier hs-var">l</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxOutValue era -&gt; RIO e (TxOutValue era)
+forall a. a -&gt; RIO e a
+forall (m :: * -&gt; *) a. Monad m =&gt; a -&gt; m a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#return"><span class="hs-identifier hs-var">return</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ShelleyBasedEra era
+-&gt; Value (ShelleyLedgerEra era) -&gt; TxOutValue era
+forall era.
+(Eq (Value (ShelleyLedgerEra era)),
+ Show (Value (ShelleyLedgerEra era))) =&gt;
+ShelleyBasedEra era
+-&gt; Value (ShelleyLedgerEra era) -&gt; TxOutValue era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutValueShelleyBased"><span class="hs-identifier hs-var">TxOutValueShelleyBased</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995517"><span class="hs-identifier hs-var">sbe</span></a></span><span> </span><span class="annot"><span class="annottext">Value (ShelleyLedgerEra era)
+Coin
+</span><a href="#local-6989586621681995542"><span class="hs-identifier hs-var">l</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-89"></span><span>        </span><span class="annot"><span class="annottext">Maybe Coin
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Maybe.html#Nothing"><span class="hs-identifier hs-var">Nothing</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era -&gt; TxFeature -&gt; CIO e (TxOutValue era)
+forall (eon :: * -&gt; *) era e a.
+ToCardanoEra eon =&gt;
+eon era -&gt; TxFeature -&gt; CIO e a
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#txFeatureMismatch"><span class="hs-identifier hs-var">txFeatureMismatch</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995517"><span class="hs-identifier hs-var">sbe</span></a></span><span> </span><span class="annot"><span class="annottext">TxFeature
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeatureMultiAssetOutputs"><span class="hs-identifier hs-var">TxFeatureMultiAssetOutputs</span></a></span><span>
+</span><span id="line-90"></span><span>    </span><span class="hs-special">)</span><span>
+</span><span id="line-91"></span><span>    </span><span class="hs-special">(</span><span class="hs-glyph">\</span><span id="local-6989586621681995561"><span class="annot"><span class="annottext">MaryEraOnwards era
+</span><a href="#local-6989586621681995561"><span class="hs-identifier hs-var">w</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxOutValue era -&gt; RIO e (TxOutValue era)
+forall a. a -&gt; RIO e a
+forall (m :: * -&gt; *) a. Monad m =&gt; a -&gt; m a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#return"><span class="hs-identifier hs-var">return</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">ShelleyBasedEra era
+-&gt; Value (ShelleyLedgerEra era) -&gt; TxOutValue era
+forall era.
+(Eq (Value (ShelleyLedgerEra era)),
+ Show (Value (ShelleyLedgerEra era))) =&gt;
+ShelleyBasedEra era
+-&gt; Value (ShelleyLedgerEra era) -&gt; TxOutValue era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutValueShelleyBased"><span class="hs-identifier hs-var">TxOutValueShelleyBased</span></a></span><span> </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995517"><span class="hs-identifier hs-var">sbe</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">MaryEraOnwards era -&gt; Value -&gt; Value (ShelleyLedgerEra era)
+forall era.
+MaryEraOnwards era -&gt; Value -&gt; Value (ShelleyLedgerEra era)
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Value.Internal.html#toLedgerValue"><span class="hs-identifier hs-var">toLedgerValue</span></a></span><span> </span><span class="annot"><span class="annottext">MaryEraOnwards era
+</span><a href="#local-6989586621681995561"><span class="hs-identifier hs-var">w</span></a></span><span> </span><span class="annot"><span class="annottext">Value
+</span><a href="#local-6989586621681995518"><span class="hs-identifier hs-var">val</span></a></span><span class="hs-special">)</span><span class="hs-special">)</span><span class="hs-special">)</span><span>
+</span><span id="line-92"></span><span>    </span><span class="annot"><span class="annottext">ShelleyBasedEra era
+</span><a href="#local-6989586621681995517"><span class="hs-identifier hs-var">sbe</span></a></span><span>
+</span><span id="line-93"></span><span>
+</span><span id="line-94"></span><span id="local-6989586621681995228"><span id="local-6989586621681995229"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxAlonzoDatum"><span class="hs-identifier hs-type">toTxAlonzoDatum</span></a></span><span>
+</span><span id="line-95"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><span id="line-96"></span><span>  </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.AlonzoEraOnwards.html#AlonzoEraOnwards"><span class="hs-identifier hs-type">AlonzoEraOnwards</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995228"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-97"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutDatumAnyEra"><span class="hs-identifier hs-type">TxOutDatumAnyEra</span></a></span><span>
+</span><span id="line-98"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995229"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatum"><span class="hs-identifier hs-type">TxOutDatum</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#CtxTx"><span class="hs-identifier hs-type">CtxTx</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995228"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-99"></span><span id="toTxAlonzoDatum"><span class="annot"><span class="annottext">toTxAlonzoDatum :: forall era e.
+AlonzoEraOnwards era
+-&gt; TxOutDatumAnyEra -&gt; CIO e (TxOutDatum CtxTx era)
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#toTxAlonzoDatum"><span class="hs-identifier hs-var hs-var">toTxAlonzoDatum</span></a></span></span><span> </span><span id="local-6989586621681995604"><span class="annot"><span class="annottext">AlonzoEraOnwards era
+</span><a href="#local-6989586621681995604"><span class="hs-identifier hs-var">supp</span></a></span></span><span> </span><span id="local-6989586621681995605"><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621681995605"><span class="hs-identifier hs-var">cliDatum</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-100"></span><span>  </span><span class="hs-keyword">case</span><span> </span><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="#local-6989586621681995605"><span class="hs-identifier hs-var">cliDatum</span></a></span><span> </span><span class="hs-keyword">of</span><span>
+</span><span id="line-101"></span><span>    </span><span class="annot"><span class="annottext">TxOutDatumAnyEra
+</span><a href="Cardano.CLI.Type.Common.html#TxOutDatumByNone"><span class="hs-identifier hs-var">TxOutDatumByNone</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxTx era -&gt; RIO e (TxOutDatum CtxTx era)
+forall a. a -&gt; RIO e a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxTx era
+forall ctx era. TxOutDatum ctx era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatumNone"><span class="hs-identifier hs-var">TxOutDatumNone</span></a></span><span>
+</span><span id="line-102"></span><span>    </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutDatumByHashOnly"><span class="hs-identifier hs-type">TxOutDatumByHashOnly</span></a></span><span> </span><span id="local-6989586621681995608"><span class="annot"><span class="annottext">Hash ScriptData
+</span><a href="#local-6989586621681995608"><span class="hs-identifier hs-var">h</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">TxOutDatum CtxTx era -&gt; RIO e (TxOutDatum CtxTx era)
+forall a. a -&gt; RIO e a
+forall (f :: * -&gt; *) a. Applicative f =&gt; a -&gt; f a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-var">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">AlonzoEraOnwards era -&gt; Hash ScriptData -&gt; TxOutDatum CtxTx era
+forall era ctx.
+AlonzoEraOnwards era -&gt; Hash ScriptData -&gt; TxOutDatum ctx era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatumHash"><span class="hs-identifier hs-var">TxOutDatumHash</span></a></span><span> </span><span class="annot"><span class="annottext">AlonzoEraOnwards era
+</span><a href="#local-6989586621681995604"><span class="hs-identifier hs-var">supp</span></a></span><span> </span><span class="annot"><span class="annottext">Hash ScriptData
+</span><a href="#local-6989586621681995608"><span class="hs-identifier hs-var">h</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-103"></span><span>    </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutDatumByHashOf"><span class="hs-identifier hs-type">TxOutDatumByHashOf</span></a></span><span> </span><span id="local-6989586621681995611"><span class="annot"><span class="annottext">ScriptDataOrFile
+</span><a href="#local-6989586621681995611"><span class="hs-identifier hs-var">sDataOrFile</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-104"></span><span>      </span><span id="local-6989586621681995612"><span class="annot"><a href="#local-6989586621681995612"><span class="hs-identifier hs-var">sData</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">ExceptT ScriptDataError IO HashableScriptData
+-&gt; RIO e HashableScriptData
+forall e (m :: * -&gt; *) a.
+(HasCallStack, MonadIO m, Show e, Typeable e, Error e) =&gt;
+ExceptT e IO a -&gt; m a
+</span><a href="Cardano.CLI.Compatible.Exception.html#fromExceptTCli"><span class="hs-identifier hs-var">fromExceptTCli</span></a></span><span> </span><span class="annot"><span class="annottext">(ExceptT ScriptDataError IO HashableScriptData
+ -&gt; RIO e HashableScriptData)
+-&gt; ExceptT ScriptDataError IO HashableScriptData
+-&gt; RIO e HashableScriptData
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptDataOrFile -&gt; ExceptT ScriptDataError IO HashableScriptData
+forall (m :: * -&gt; *).
+MonadIO m =&gt;
+ScriptDataOrFile -&gt; ExceptT ScriptDataError m HashableScriptData
+</span><a href="Cardano.CLI.EraBased.Script.Read.Common.html#readScriptDataOrFile"><span class="hs-identifier hs-var">readScriptDataOrFile</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptDataOrFile
+</span><a href="#local-6989586621681995611"><span class="hs-identifier hs-var">sDataOrFile</span></a></span><span>
+</span><span id="line-105"></span><span>      </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-type">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatumHash"><span class="hs-identifier hs-type">TxOutDatumHash</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995604"><span class="hs-identifier hs-type">supp</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-type">$</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Plutus.Internal.ScriptData.html#hashScriptDataBytes"><span class="hs-identifier hs-type">hashScriptDataBytes</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995612"><span class="hs-identifier hs-type">sData</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-106"></span><span>    </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutDatumByValue"><span class="hs-identifier hs-type">TxOutDatumByValue</span></a></span><span> </span><span id="local-6989586621681995617"><span class="annot"><span class="annottext">ScriptDataOrFile
+</span><a href="#local-6989586621681995617"><span class="hs-identifier hs-var">sDataOrFile</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-107"></span><span>      </span><span id="local-6989586621681995618"><span class="annot"><a href="#local-6989586621681995618"><span class="hs-identifier hs-var">sData</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">ExceptT ScriptDataError IO HashableScriptData
+-&gt; RIO e HashableScriptData
+forall e (m :: * -&gt; *) a.
+(HasCallStack, MonadIO m, Show e, Typeable e, Error e) =&gt;
+ExceptT e IO a -&gt; m a
+</span><a href="Cardano.CLI.Compatible.Exception.html#fromExceptTCli"><span class="hs-identifier hs-var">fromExceptTCli</span></a></span><span> </span><span class="annot"><span class="annottext">(ExceptT ScriptDataError IO HashableScriptData
+ -&gt; RIO e HashableScriptData)
+-&gt; ExceptT ScriptDataError IO HashableScriptData
+-&gt; RIO e HashableScriptData
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptDataOrFile -&gt; ExceptT ScriptDataError IO HashableScriptData
+forall (m :: * -&gt; *).
+MonadIO m =&gt;
+ScriptDataOrFile -&gt; ExceptT ScriptDataError m HashableScriptData
+</span><a href="Cardano.CLI.EraBased.Script.Read.Common.html#readScriptDataOrFile"><span class="hs-identifier hs-var">readScriptDataOrFile</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptDataOrFile
+</span><a href="#local-6989586621681995617"><span class="hs-identifier hs-var">sDataOrFile</span></a></span><span>
+</span><span id="line-108"></span><span>      </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-type">pure</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutSupplementalDatum"><span class="hs-identifier hs-type">TxOutSupplementalDatum</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995604"><span class="hs-identifier hs-type">supp</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995618"><span class="hs-identifier hs-type">sData</span></a></span><span class="hs-special">)</span><span>
+</span><span id="line-109"></span><span>    </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#TxOutInlineDatumByValue"><span class="hs-identifier hs-type">TxOutInlineDatumByValue</span></a></span><span> </span><span id="local-6989586621681995620"><span class="annot"><span class="annottext">ScriptDataOrFile
+</span><a href="#local-6989586621681995620"><span class="hs-identifier hs-var">sDataOrFile</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-110"></span><span>      </span><span class="hs-keyword">let</span><span> </span><span id="local-6989586621681995621"><span class="annot"><span class="annottext">cEra :: CardanoEra era
+</span><a href="#local-6989586621681995621"><span class="hs-identifier hs-var hs-var">cEra</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">AlonzoEraOnwards era -&gt; CardanoEra era
+forall era. AlonzoEraOnwards era -&gt; CardanoEra era
+forall (eon :: * -&gt; *) era.
+ToCardanoEra eon =&gt;
+eon era -&gt; CardanoEra era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#toCardanoEra"><span class="hs-identifier hs-var">toCardanoEra</span></a></span><span> </span><span class="annot"><span class="annottext">AlonzoEraOnwards era
+</span><a href="#local-6989586621681995604"><span class="hs-identifier hs-var">supp</span></a></span><span>
+</span><span id="line-111"></span><span>      </span><span class="annot"><span class="annottext">CardanoEra era
+-&gt; RIO e (TxOutDatum CtxTx era)
+-&gt; (BabbageEraOnwards era -&gt; RIO e (TxOutDatum CtxTx era))
+-&gt; RIO e (TxOutDatum CtxTx era)
+forall (eon :: * -&gt; *) era a.
+Eon eon =&gt;
+CardanoEra era -&gt; a -&gt; (eon era -&gt; a) -&gt; a
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#forEraInEon"><span class="hs-identifier hs-var">forEraInEon</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoEra era
+</span><a href="#local-6989586621681995621"><span class="hs-identifier hs-var">cEra</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">CardanoEra era -&gt; TxFeature -&gt; CIO e (TxOutDatum CtxTx era)
+forall (eon :: * -&gt; *) era e a.
+ToCardanoEra eon =&gt;
+eon era -&gt; TxFeature -&gt; CIO e a
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#txFeatureMismatch"><span class="hs-identifier hs-var">txFeatureMismatch</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoEra era
+</span><a href="#local-6989586621681995621"><span class="hs-identifier hs-var">cEra</span></a></span><span> </span><span class="annot"><span class="annottext">TxFeature
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeatureInlineDatums"><span class="hs-identifier hs-var">TxFeatureInlineDatums</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">((BabbageEraOnwards era -&gt; RIO e (TxOutDatum CtxTx era))
+ -&gt; RIO e (TxOutDatum CtxTx era))
+-&gt; (BabbageEraOnwards era -&gt; RIO e (TxOutDatum CtxTx era))
+-&gt; RIO e (TxOutDatum CtxTx era)
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="hs-glyph">\</span><span id="local-6989586621681995624"><span class="annot"><span class="annottext">BabbageEraOnwards era
+</span><a href="#local-6989586621681995624"><span class="hs-identifier hs-var">babbageOnwards</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="hs-keyword">do</span><span>
+</span><span id="line-112"></span><span>        </span><span id="local-6989586621681995625"><span class="annot"><a href="#local-6989586621681995625"><span class="hs-identifier hs-var">sData</span></a></span></span><span> </span><span class="hs-glyph">&lt;-</span><span> </span><span class="annot"><span class="annottext">ExceptT ScriptDataError IO HashableScriptData
+-&gt; RIO e HashableScriptData
+forall e (m :: * -&gt; *) a.
+(HasCallStack, MonadIO m, Show e, Typeable e, Error e) =&gt;
+ExceptT e IO a -&gt; m a
+</span><a href="Cardano.CLI.Compatible.Exception.html#fromExceptTCli"><span class="hs-identifier hs-var">fromExceptTCli</span></a></span><span> </span><span class="annot"><span class="annottext">(ExceptT ScriptDataError IO HashableScriptData
+ -&gt; RIO e HashableScriptData)
+-&gt; ExceptT ScriptDataError IO HashableScriptData
+-&gt; RIO e HashableScriptData
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptDataOrFile -&gt; ExceptT ScriptDataError IO HashableScriptData
+forall (m :: * -&gt; *).
+MonadIO m =&gt;
+ScriptDataOrFile -&gt; ExceptT ScriptDataError m HashableScriptData
+</span><a href="Cardano.CLI.EraBased.Script.Read.Common.html#readScriptDataOrFile"><span class="hs-identifier hs-var">readScriptDataOrFile</span></a></span><span> </span><span class="annot"><span class="annottext">ScriptDataOrFile
+</span><a href="#local-6989586621681995620"><span class="hs-identifier hs-var">sDataOrFile</span></a></span><span>
+</span><span id="line-113"></span><span>        </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#pure"><span class="hs-identifier hs-type">pure</span></a></span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-type">$</span></a></span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Tx.Internal.Output.html#TxOutDatumInline"><span class="hs-identifier hs-type">TxOutDatumInline</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995624"><span class="hs-identifier hs-type">babbageOnwards</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995625"><span class="hs-identifier hs-type">sData</span></a></span><span>
+</span><span id="line-114"></span><span>
+</span><span id="line-115"></span><span id="local-6989586621681995232"><span id="local-6989586621681995233"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#getReferenceScript"><span class="hs-identifier hs-type">getReferenceScript</span></a></span><span>
+</span><span id="line-116"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Eon.BabbageEraOnwards.html#BabbageEraOnwards"><span class="hs-identifier hs-type">BabbageEraOnwards</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995232"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-117"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#ReferenceScriptAnyEra"><span class="hs-identifier hs-type">ReferenceScriptAnyEra</span></a></span><span>
+</span><span id="line-118"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995233"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Plutus.Internal.Script.html#ReferenceScript"><span class="hs-identifier hs-type">ReferenceScript</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995232"><span class="hs-identifier hs-type">era</span></a></span><span class="hs-special">)</span></span></span><span>
+</span><span id="line-119"></span><span id="getReferenceScript"><span class="annot"><span class="annottext">getReferenceScript :: forall era e.
+BabbageEraOnwards era
+-&gt; ReferenceScriptAnyEra -&gt; CIO e (ReferenceScript era)
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#getReferenceScript"><span class="hs-identifier hs-var hs-var">getReferenceScript</span></a></span></span><span> </span><span id="local-6989586621681995632"><span class="annot"><span class="annottext">BabbageEraOnwards era
+</span><a href="#local-6989586621681995632"><span class="hs-identifier hs-var">w</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
+</span><span id="line-120"></span><span>  </span><span class="annot"><span class="annottext">ReferenceScriptAnyEra
+</span><a href="Cardano.CLI.Type.Common.html#ReferenceScriptAnyEraNone"><span class="hs-identifier hs-var">ReferenceScriptAnyEraNone</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">ReferenceScript era -&gt; RIO e (ReferenceScript era)
+forall a. a -&gt; RIO e a
+forall (m :: * -&gt; *) a. Monad m =&gt; a -&gt; m a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#return"><span class="hs-identifier hs-var">return</span></a></span><span> </span><span class="annot"><span class="annottext">ReferenceScript era
+forall era. ReferenceScript era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Plutus.Internal.Script.html#ReferenceScriptNone"><span class="hs-identifier hs-var">ReferenceScriptNone</span></a></span><span>
+</span><span id="line-121"></span><span>  </span><span class="annot"><a href="Cardano.CLI.Type.Common.html#ReferenceScriptAnyEra"><span class="hs-identifier hs-type">ReferenceScriptAnyEra</span></a></span><span> </span><span id="local-6989586621681995635"><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681995635"><span class="hs-identifier hs-var">fp</span></a></span></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">BabbageEraOnwards era -&gt; ScriptInAnyLang -&gt; ReferenceScript era
+forall era.
+BabbageEraOnwards era -&gt; ScriptInAnyLang -&gt; ReferenceScript era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Plutus.Internal.Script.html#ReferenceScript"><span class="hs-identifier hs-var">ReferenceScript</span></a></span><span> </span><span class="annot"><span class="annottext">BabbageEraOnwards era
+</span><a href="#local-6989586621681995632"><span class="hs-identifier hs-var">w</span></a></span><span> </span><span class="annot"><span class="annottext">(ScriptInAnyLang -&gt; ReferenceScript era)
+-&gt; RIO e ScriptInAnyLang -&gt; RIO e (ReferenceScript era)
+forall (f :: * -&gt; *) a b. Functor f =&gt; (a -&gt; b) -&gt; f a -&gt; f b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Data.Functor.html#%3C%24%3E"><span class="hs-operator hs-var">&lt;$&gt;</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath -&gt; RIO e ScriptInAnyLang
+forall (m :: * -&gt; *). MonadIO m =&gt; FilePath -&gt; m ScriptInAnyLang
+</span><a href="Cardano.CLI.Read.html#readFileScriptInAnyLang"><span class="hs-identifier hs-var">readFileScriptInAnyLang</span></a></span><span> </span><span class="annot"><span class="annottext">FilePath
+</span><a href="#local-6989586621681995635"><span class="hs-identifier hs-var">fp</span></a></span><span>
+</span><span id="line-122"></span><span>
+</span><span id="line-123"></span><span class="hs-comment">-- | An enumeration of era-dependent features where we have to check that it</span><span>
+</span><span id="line-124"></span><span class="hs-comment">-- is permissible to use this feature in this era.</span><span>
+</span><span id="line-125"></span><span class="hs-keyword">data</span><span> </span><span id="TxFeature"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeature"><span class="hs-identifier hs-var">TxFeature</span></a></span></span><span>
+</span><span id="line-126"></span><span>  </span><span class="hs-glyph">=</span><span> </span><span id="TxFeatureMultiAssetOutputs"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeatureMultiAssetOutputs"><span class="hs-identifier hs-var">TxFeatureMultiAssetOutputs</span></a></span></span><span>
+</span><span id="line-127"></span><span>  </span><span class="hs-glyph">|</span><span> </span><span id="TxFeatureInlineDatums"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeatureInlineDatums"><span class="hs-identifier hs-var">TxFeatureInlineDatums</span></a></span></span><span>
+</span><span id="line-128"></span><span>  </span><span class="hs-keyword">deriving</span><span> </span><span id="local-6989586621681995640"><span id="local-6989586621681995642"><span id="local-6989586621681995646"><span class="annot"><span class="annottext">Int -&gt; TxFeature -&gt; ShowS
+[TxFeature] -&gt; ShowS
+TxFeature -&gt; FilePath
+(Int -&gt; TxFeature -&gt; ShowS)
+-&gt; (TxFeature -&gt; FilePath)
+-&gt; ([TxFeature] -&gt; ShowS)
+-&gt; Show TxFeature
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; FilePath) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; TxFeature -&gt; ShowS
+showsPrec :: Int -&gt; TxFeature -&gt; ShowS
+$cshow :: TxFeature -&gt; FilePath
+show :: TxFeature -&gt; FilePath
+$cshowList :: [TxFeature] -&gt; ShowS
+showList :: [TxFeature] -&gt; ShowS
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span>
+</span><span id="line-129"></span><span>
+</span><span id="line-130"></span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#renderFeature"><span class="hs-identifier hs-type">renderFeature</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeature"><span class="hs-identifier hs-type">TxFeature</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/text-2.1.3-inplace/src/Data.Text.Internal.html#Text"><span class="hs-identifier hs-type">Text</span></a></span><span>
+</span><span id="line-131"></span><span id="renderFeature"><span class="annot"><span class="annottext">renderFeature :: TxFeature -&gt; Text
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#renderFeature"><span class="hs-identifier hs-var hs-var">renderFeature</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="hs-glyph">\</span><span class="hs-glyph">case</span><span>
+</span><span id="line-132"></span><span>  </span><span class="annot"><span class="annottext">TxFeature
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeatureMultiAssetOutputs"><span class="hs-identifier hs-var">TxFeatureMultiAssetOutputs</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Text
+</span><span class="hs-string">&quot;Multi-Asset outputs&quot;</span></span><span>
+</span><span id="line-133"></span><span>  </span><span class="annot"><span class="annottext">TxFeature
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeatureInlineDatums"><span class="hs-identifier hs-var">TxFeatureInlineDatums</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><span class="annottext">Text
+</span><span class="hs-string">&quot;Inline datums&quot;</span></span><span>
+</span><span id="line-134"></span><span>
+</span><span id="line-135"></span><span class="hs-keyword">data</span><span> </span><span id="TxCmdTxFeatureMismatch"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxCmdTxFeatureMismatch"><span class="hs-identifier hs-var">TxCmdTxFeatureMismatch</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span id="TxCmdTxFeatureMismatch"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxCmdTxFeatureMismatch"><span class="hs-identifier hs-var">TxCmdTxFeatureMismatch</span></a></span></span><span> </span><span class="hs-glyph">!</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#AnyCardanoEra"><span class="hs-identifier hs-type">AnyCardanoEra</span></a></span><span> </span><span class="hs-glyph">!</span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeature"><span class="hs-identifier hs-type">TxFeature</span></a></span><span> </span><span class="hs-keyword">deriving</span><span> </span><span id="local-6989586621681995653"><span id="local-6989586621681995660"><span id="local-6989586621681995664"><span class="annot"><span class="annottext">Int -&gt; TxCmdTxFeatureMismatch -&gt; ShowS
+[TxCmdTxFeatureMismatch] -&gt; ShowS
+TxCmdTxFeatureMismatch -&gt; FilePath
+(Int -&gt; TxCmdTxFeatureMismatch -&gt; ShowS)
+-&gt; (TxCmdTxFeatureMismatch -&gt; FilePath)
+-&gt; ([TxCmdTxFeatureMismatch] -&gt; ShowS)
+-&gt; Show TxCmdTxFeatureMismatch
+forall a.
+(Int -&gt; a -&gt; ShowS) -&gt; (a -&gt; FilePath) -&gt; ([a] -&gt; ShowS) -&gt; Show a
+$cshowsPrec :: Int -&gt; TxCmdTxFeatureMismatch -&gt; ShowS
+showsPrec :: Int -&gt; TxCmdTxFeatureMismatch -&gt; ShowS
+$cshow :: TxCmdTxFeatureMismatch -&gt; FilePath
+show :: TxCmdTxFeatureMismatch -&gt; FilePath
+$cshowList :: [TxCmdTxFeatureMismatch] -&gt; ShowS
+showList :: [TxCmdTxFeatureMismatch] -&gt; ShowS
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Show.html#Show"><span class="hs-identifier hs-var hs-var hs-var hs-var hs-var hs-var hs-var hs-var">Show</span></a></span></span></span></span><span>
+</span><span id="line-136"></span><span>
+</span><span id="line-137"></span><span class="hs-keyword">instance</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Error.html#Error"><span class="hs-identifier hs-type">Error</span></a></span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxCmdTxFeatureMismatch"><span class="hs-identifier hs-type">TxCmdTxFeatureMismatch</span></a></span><span> </span><span class="hs-keyword">where</span><span>
+</span><span id="line-138"></span><span>  </span><span id="local-6989586621681995669"><span class="annot"><span class="annottext">prettyError :: forall ann. TxCmdTxFeatureMismatch -&gt; Doc ann
+</span><a href="#local-6989586621681995669"><span class="hs-identifier hs-var hs-var hs-var">prettyError</span></a></span></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxCmdTxFeatureMismatch"><span class="hs-identifier hs-type">TxCmdTxFeatureMismatch</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#AnyCardanoEra"><span class="hs-identifier hs-type">AnyCardanoEra</span></a></span><span> </span><span id="local-6989586621681995679"><span class="annot"><span class="annottext">CardanoEra era
+</span><a href="#local-6989586621681995679"><span class="hs-identifier hs-var">era</span></a></span></span><span class="hs-special">)</span><span> </span><span id="local-6989586621681995680"><span class="annot"><span class="annottext">TxFeature
+</span><a href="#local-6989586621681995680"><span class="hs-identifier hs-var">feature</span></a></span></span><span class="hs-special">)</span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-139"></span><span>    </span><span class="annot"><span class="annottext">Text -&gt; Doc ann
+forall ann. Text -&gt; Doc ann
+forall a ann. Pretty a =&gt; a -&gt; Doc ann
+</span><span class="hs-identifier hs-var">pretty</span></span><span> </span><span class="annot"><span class="annottext">(Text -&gt; Doc ann) -&gt; Text -&gt; Doc ann
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span>
+</span><span id="line-140"></span><span>      </span><span class="annot"><span class="annottext">[Text] -&gt; Text
+forall a. Monoid a =&gt; [a] -&gt; a
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#mconcat"><span class="hs-identifier hs-var">mconcat</span></a></span><span>
+</span><span id="line-141"></span><span>        </span><span class="hs-special">[</span><span> </span><span class="annot"><span class="annottext">TxFeature -&gt; Text
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#renderFeature"><span class="hs-identifier hs-var">renderFeature</span></a></span><span> </span><span class="annot"><span class="annottext">TxFeature
+</span><a href="#local-6989586621681995680"><span class="hs-identifier hs-var">feature</span></a></span><span>
+</span><span id="line-142"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Text
+</span><span class="hs-string">&quot; cannot be used for &quot;</span></span><span>
+</span><span id="line-143"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">CardanoEra era -&gt; Text
+forall a. CardanoEra a -&gt; Text
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#eraToStringKey"><span class="hs-identifier hs-var">eraToStringKey</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoEra era
+</span><a href="#local-6989586621681995679"><span class="hs-identifier hs-var">era</span></a></span><span>
+</span><span id="line-144"></span><span>        </span><span class="hs-special">,</span><span> </span><span class="annot"><span class="annottext">Text
+</span><span class="hs-string">&quot; era transactions.&quot;</span></span><span>
+</span><span id="line-145"></span><span>        </span><span class="hs-special">]</span><span>
+</span><span id="line-146"></span><span>
+</span><span id="line-147"></span><span id="local-6989586621681995357"><span id="local-6989586621681995358"><span id="local-6989586621681995359"><span id="local-6989586621681995360"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#txFeatureMismatch"><span class="hs-identifier hs-type">txFeatureMismatch</span></a></span><span>
+</span><span id="line-148"></span><span>  </span><span class="hs-glyph">::</span><span> </span><span class="hs-special">(</span><span class="hs-special">)</span><span>
+</span><span id="line-149"></span><span>  </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#ToCardanoEra"><span class="hs-identifier hs-type">ToCardanoEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995357"><span class="hs-identifier hs-type">eon</span></a></span><span>
+</span><span id="line-150"></span><span>  </span><span class="hs-glyph">=&gt;</span><span> </span><span class="annot"><a href="#local-6989586621681995357"><span class="hs-identifier hs-type">eon</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995358"><span class="hs-identifier hs-type">era</span></a></span><span>
+</span><span id="line-151"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxFeature"><span class="hs-identifier hs-type">TxFeature</span></a></span><span>
+</span><span id="line-152"></span><span>  </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="Cardano.CLI.Compatible.Exception.html#CIO"><span class="hs-identifier hs-type">CIO</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995359"><span class="hs-identifier hs-type">e</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995360"><span class="hs-identifier hs-type">a</span></a></span></span></span></span></span><span>
+</span><span id="line-153"></span><span id="txFeatureMismatch"><span class="annot"><span class="annottext">txFeatureMismatch :: forall (eon :: * -&gt; *) era e a.
+ToCardanoEra eon =&gt;
+eon era -&gt; TxFeature -&gt; CIO e a
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#txFeatureMismatch"><span class="hs-identifier hs-var hs-var">txFeatureMismatch</span></a></span></span><span> </span><span id="local-6989586621681995692"><span class="annot"><span class="annottext">eon era
+</span><a href="#local-6989586621681995692"><span class="hs-identifier hs-var">eon</span></a></span></span><span> </span><span id="local-6989586621681995693"><span class="annot"><span class="annottext">TxFeature
+</span><a href="#local-6989586621681995693"><span class="hs-identifier hs-var">feature</span></a></span></span><span> </span><span class="hs-glyph">=</span><span>
+</span><span id="line-154"></span><span>  </span><span class="annot"><span class="annottext">TxCmdTxFeatureMismatch -&gt; RIO e a
+forall e (m :: * -&gt; *) a.
+(HasCallStack, Show e, Typeable e, Error e, MonadIO m) =&gt;
+e -&gt; m a
+</span><a href="Cardano.CLI.Compatible.Exception.html#throwCliError"><span class="hs-identifier hs-var">throwCliError</span></a></span><span> </span><span class="annot"><span class="annottext">(TxCmdTxFeatureMismatch -&gt; RIO e a)
+-&gt; TxCmdTxFeatureMismatch -&gt; RIO e a
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">AnyCardanoEra -&gt; TxFeature -&gt; TxCmdTxFeatureMismatch
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#TxCmdTxFeatureMismatch"><span class="hs-identifier hs-var">TxCmdTxFeatureMismatch</span></a></span><span> </span><span class="hs-special">(</span><span class="annot"><span class="annottext">CardanoEra era -&gt; AnyCardanoEra
+forall era. CardanoEra era -&gt; AnyCardanoEra
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#anyCardanoEra"><span class="hs-identifier hs-var">anyCardanoEra</span></a></span><span> </span><span class="annot"><span class="annottext">(CardanoEra era -&gt; AnyCardanoEra)
+-&gt; CardanoEra era -&gt; AnyCardanoEra
+forall a b. (a -&gt; b) -&gt; a -&gt; b
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#%24"><span class="hs-operator hs-var">$</span></a></span><span> </span><span class="annot"><span class="annottext">eon era -&gt; CardanoEra era
+forall era. eon era -&gt; CardanoEra era
+forall (eon :: * -&gt; *) era.
+ToCardanoEra eon =&gt;
+eon era -&gt; CardanoEra era
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#toCardanoEra"><span class="hs-identifier hs-var">toCardanoEra</span></a></span><span> </span><span class="annot"><span class="annottext">eon era
+</span><a href="#local-6989586621681995692"><span class="hs-identifier hs-var">eon</span></a></span><span class="hs-special">)</span><span> </span><span class="annot"><span class="annottext">TxFeature
+</span><a href="#local-6989586621681995693"><span class="hs-identifier hs-var">feature</span></a></span><span>
+</span><span id="line-155"></span><span>
+</span><span id="line-156"></span><span id="local-6989586621681995403"><span class="annot"><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#eraToStringKey"><span class="hs-identifier hs-type">eraToStringKey</span></a></span><span> </span><span class="hs-glyph">::</span><span> </span><span class="annot"><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Era.Internal.Core.html#CardanoEra"><span class="hs-identifier hs-type">CardanoEra</span></a></span><span> </span><span class="annot"><a href="#local-6989586621681995403"><span class="hs-identifier hs-type">a</span></a></span><span> </span><span class="hs-glyph">-&gt;</span><span> </span><span class="annot"><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/text-2.1.3-inplace/src/Data.Text.Internal.html#Text"><span class="hs-identifier hs-type">Text</span></a></span></span><span>
+</span><span id="line-157"></span><span id="eraToStringKey"><span class="annot"><span class="annottext">eraToStringKey :: forall a. CardanoEra a -&gt; Text
+</span><a href="Cardano.CLI.Compatible.Transaction.TxOut.html#eraToStringKey"><span class="hs-identifier hs-var hs-var">eraToStringKey</span></a></span></span><span> </span><span class="hs-glyph">=</span><span> </span><span class="annot"><span class="annottext">Doc AnsiStyle -&gt; Text
+</span><a href="file:///home/runner/.local/state/cabal/store/ghc-9.14.1-inplace/cardano-api-11.3.0.0-1486a718fd30c862c829020cf1aca637bf55e3d370c3a50a07aa7e2bec47cc18/share/doc/html/src/Cardano.Api.Pretty.html#docToText"><span class="hs-identifier hs-var">docToText</span></a></span><span> </span><span class="annot"><span class="annottext">(Doc AnsiStyle -&gt; Text)
+-&gt; (CardanoEra a -&gt; Doc AnsiStyle) -&gt; CardanoEra a -&gt; Text
+forall b c a. (b -&gt; c) -&gt; (a -&gt; b) -&gt; a -&gt; c
+</span><a href="file:///nix/store/jkiq5csbmnq1icvbrrls46nydlmhpyax-ghc-9.14.1-doc/share/doc/ghc-9.14.1/html/libraries/ghc-internal-9.1401.0-inplace/src/GHC.Internal.Base.html#."><span class="hs-operator hs-var">.</span></a></span><span> </span><span class="annot"><span class="annottext">CardanoEra a -&gt; Doc AnsiStyle
+forall a ann. Pretty a =&gt; a -&gt; Doc ann
+forall ann. CardanoEra a -&gt; Doc ann
+</span><span class="hs-identifier hs-var">pretty</span></span><span>
+</span><span id="line-158"></span></pre></body></html>
