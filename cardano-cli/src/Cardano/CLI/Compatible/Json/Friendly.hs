@@ -226,30 +226,28 @@ friendlyTxBodyImpl sbe tb = do
         ]
     )
  where
-  -- Enumerating the fields, so that we are warned by GHC when we add a new one
   TxBodyContent
-    txIns
-    txInsCollateral
-    txInsReference
-    txOuts
-    txTotalCollateral
-    txReturnCollateral
-    txFee
-    txValidityLowerBound
-    txValidityUpperBound
-    txMetadata
-    txAuxScripts
-    txExtraKeyWits
-    _txProtocolParams
-    txWithdrawals
-    txCertificates
-    txUpdateProposal
-    txMintValue
-    _txScriptValidity
-    txProposalProcedures
-    txVotingProcedures
-    txCurrentTreasuryValue
-    txTreasuryDonation = getTxBodyContent tb
+    { txIns
+    , txInsCollateral
+    , txInsReference
+    , txOuts
+    , txTotalCollateral
+    , txReturnCollateral
+    , txFee
+    , txValidityLowerBound
+    , txValidityUpperBound
+    , txMetadata
+    , txAuxScripts
+    , txExtraKeyWits
+    , txWithdrawals
+    , txCertificates
+    , txUpdateProposal
+    , txMintValue
+    , txProposalProcedures
+    , txVotingProcedures
+    , txCurrentTreasuryValue
+    , txTreasuryDonation
+    } = getTxBodyContent tb
 
 friendlyLedgerProposals
   :: Typeable era => Exp.Era era -> [L.ProposalProcedure (ShelleyLedgerEra era)] -> Aeson.Value
